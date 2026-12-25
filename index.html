@@ -1,0 +1,440 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>二次会席順メモ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style id="css">
+/* Layout: table cards with seats above/below a center bar; guest pool as grouped chips */
+:root {
+  --bg: #f7f5f1;
+  --surface: #ffffff;
+  --fg: #2b2b2b;
+  --muted: #8a8578;
+  --line: #e3dfd6;
+  --accent: #4a6f8a;
+  --accent-fg: #ffffff;
+  --gold: #c9a86a;
+  --rose: #b06a7e;
+  --sel: #2f6db3;
+  --tablebar: #e9e2d4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1b19; --surface: #262522; --fg: #eceae5; --muted: #98937f;
+    --line: #3a3833; --accent: #7da3bd; --accent-fg: #15202b;
+    --gold: #d4b57c; --rose: #c98a9c; --sel: #8ab8ec; --tablebar: #35332d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1b19; --surface: #262522; --fg: #eceae5; --muted: #98937f;
+  --line: #3a3833; --accent: #7da3bd; --accent-fg: #15202b;
+  --gold: #d4b57c; --rose: #c98a9c; --sel: #8ab8ec; --tablebar: #35332d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 96px;
+}
+claude-header { display: flex; align-items: center; gap: 8px; height: 36px; font-size: 14px; }
+claude-header .ttl { font-weight: 700; letter-spacing: .04em; }
+claude-header .cnt { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+claude-header .sv { color: var(--muted); font-size: 11px; margin-left: auto; }
+h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0 8px; font-weight: 600; }
+.tcard {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 14px; padding: 12px 8px; margin-bottom: 12px;
+}
+.seatrow { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; min-height: 10px; }
+.tbar {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--tablebar); border-radius: 8px; margin: 8px 24px;
+  padding: 7px 10px; border: none; width: calc(100% - 48px);
+  font: inherit; font-weight: 700; color: var(--fg);
+}
+.tbar .cap { font-weight: 400; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.seat { width: 56px; background: none; border: none; padding: 0; font: inherit; color: var(--fg);
+  display: flex; flex-direction: column; align-items: center; }
+.seat .c {
+  width: 50px; height: 50px; border-radius: 50%;
+  border: 2px dashed var(--line); background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; line-height: 1.2; text-align: center;
+  overflow: hidden; padding: 2px;
+}
+.seat.filled .c { border-style: solid; background: var(--surface); font-weight: 600; }
+.seat.sel .c { outline: 3px solid var(--sel); outline-offset: 1px; }
+.seat .plus { color: var(--muted); font-size: 16px; font-weight: 400; }
+.ghead { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--fg); font: inherit; font-size: 14px;
+}
+.chip.sel { border-color: var(--sel); color: var(--sel); font-weight: 700; box-shadow: inset 0 0 0 1px var(--sel); }
+.addbtn {
+  width: 100%; padding: 11px; border: 1px dashed var(--line); border-radius: 10px;
+  background: none; color: var(--accent); font: inherit; font-weight: 700;
+}
+.note { color: var(--muted); font-size: 13px; margin: 10px 0; }
+.empty { color: var(--muted); font-size: 13px; padding: 10px 12px; text-align: center; }
+#bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: var(--surface); border-top: 1px solid var(--line);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px))
+           calc(10px + env(safe-area-inset-bottom, 0px))
+           max(16px, env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; gap: 8px;
+}
+#bar .bn { color: var(--muted); font-size: 13px; flex: 1; font-variant-numeric: tabular-nums; }
+#bar button { padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 13px;
+  border: 1px solid var(--line); background: none; color: var(--fg); }
+#overlay {
+  position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+#overlay .box { background: var(--surface); border-radius: 12px; padding: 16px; width: 100%; max-width: 340px; }
+#overlay .h { font-weight: 700; margin-bottom: 10px; }
+#overlay label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+#overlay input {
+  width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg); color: var(--fg);
+}
+#overlay .row { display: flex; gap: 8px; margin-top: 14px; }
+#overlay .row button { flex: 1; padding: 10px; border-radius: 8px; font: inherit; font-weight: 700;
+  border: 1px solid var(--line); background: none; color: var(--fg); }
+#overlay .row .pri { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+#ov-del { width: 100%; margin-top: 10px; padding: 9px; border: none; background: none;
+  color: var(--rose); font: inherit; font-size: 13px; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
+button:disabled { cursor: default; }
+</style>
+
+<template id="tpl">
+  <claude-header>
+    <span class="ttl">二次会席順メモ</span>
+    <span class="cnt" id="hcount"></span>
+    <span class="sv" id="save-status"></span>
+  </claude-header>
+  <p class="note" id="ro-note" hidden>閲覧モードです。席順は作成者が更新します。</p>
+  <h2>テーブル</h2>
+  <div id="tables"></div>
+  <button class="addbtn" id="add-table">＋ テーブルを追加</button>
+  <h2>未割り当て</h2>
+  <div id="pool"></div>
+  <div id="bar" hidden>
+    <span class="bn" id="bar-n"></span>
+    <button id="bar-unassign">席から外す</button>
+    <button id="bar-clear">選択解除</button>
+  </div>
+  <div id="overlay" hidden>
+    <div class="box">
+      <div class="h" id="ov-title">テーブルを追加</div>
+      <label for="ov-name">テーブル名</label>
+      <input id="ov-name" placeholder="例: 入口側の卓">
+      <label for="ov-cap">席数</label>
+      <input id="ov-cap" type="number" min="1" max="20" value="6" inputmode="numeric">
+      <div class="row">
+        <button id="ov-cancel">キャンセル</button>
+        <button class="pri" id="ov-save">保存</button>
+      </div>
+      <button id="ov-del" hidden>このテーブルを削除（人は未割り当てに戻る）</button>
+    </div>
+  </div>
+</template>
+<div id="app"></div>
+
+<script type="application/json" id="state">{"v":1,"tables":[]}</script>
+<script type="module" id="main">
+const GROUPS = [
+  { key: "couple",      label: "新郎新婦",             color: "#c9a86a" },
+  { key: "mentor",      label: "恩師",                 color: "#7a5ea8" },
+  { key: "work",        label: "新郎職場",             color: "#4a6f8a" },
+  { key: "atago",       label: "愛宕中学",             color: "#3f8a7a" },
+  { key: "kosen",       label: "高専",                 color: "#6a8a3f" },
+  { key: "senpai",      label: "吹奏楽部・先輩",       color: "#8a6f4a" },
+  { key: "doki",        label: "吹奏楽部・同期",       color: "#b08a3f" },
+  { key: "kohai",       label: "吹奏楽部・後輩",       color: "#8a4a5e" },
+  { key: "brideband",   label: "吹部つながり・新婦側", color: "#b06a7e" },
+  { key: "bridefriend", label: "新婦友人",             color: "#c96a6a" },
+];
+const GMAP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
+const GUESTS = [
+  ["g01","大小田 優志","couple"],["g02","大小田 優里","couple"],
+  ["g03","森 保仁","mentor"],["g04","中浦 茂樹","mentor"],["g05","永田 宏介","mentor"],
+  ["g06","荒井 勇輔","work"],["g07","秋田 浩孝","work"],["g08","西村 悟","work"],
+  ["g09","庄司 啓輔","work"],["g10","増子 潤一","work"],["g11","三原 亮介","work"],["g12","一ノ瀬 裕人","work"],
+  ["g13","中山 弦大","atago"],["g14","吉野 弘貴","atago"],["g15","江越 伊織","atago"],
+  ["g16","本田 慈英","atago"],["g17","篠原 琢馬","atago"],
+  ["g18","田ノ上 隼人","kosen"],["g19","本山 伶哉","kosen"],["g20","鴛淵 隆斗","kosen"],
+  ["g21","粒﨑 琢幹","kosen"],["g22","中尾 凜斗","kosen"],
+  ["g23","白木 康平","senpai"],["g24","熊﨑 雄大","senpai"],["g25","岳村 洋紀","senpai"],
+  ["g26","林田 尚之","senpai"],["g27","重信 賢直","senpai"],["g28","今富 未和子","senpai"],
+  ["g29","西村 晃","doki"],["g30","佐藤 佑亮","doki"],["g31","田口 紫織","doki"],
+  ["g32","山本 花鈴","doki"],["g33","山内 ひかる","doki"],["g34","川井 美来","doki"],
+  ["g35","平井 匠","kohai"],["g36","中野 達貴","kohai"],
+  ["g37","江口 隼翔","brideband"],["g38","馬場 星樹朗","brideband"],["g39","冨永 明央","brideband"],
+  ["g40","五輪 亜美","brideband"],["g41","横田 瑞喜","brideband"],["g42","奥谷 京","brideband"],
+  ["g43","千住 哲太郎","brideband"],["g44","吉富 紗香","brideband"],
+  ["g45","山下 有紗","bridefriend"],["g46","山口 美唯","bridefriend"],["g47","樫山 すず","bridefriend"],
+];
+const NAME = Object.fromEntries(GUESTS.map(([id, n]) => [id, n]));
+const GROUP = Object.fromEntries(GUESTS.map(([id,, g]) => [id, g]));
+
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+// boot the UI from the inert template, state from the embedded JSON
+let state = { v: 1, tables: [] };
+try {
+  const parsed = JSON.parse(document.getElementById("state").textContent);
+  if (parsed && Array.isArray(parsed.tables)) state = parsed;
+} catch (e) {}
+const app = document.getElementById("app");
+app.textContent = "";
+app.append(document.getElementById("tpl").content.cloneNode(true));
+
+let selected = new Set();
+let readOnly = true;
+let art = null;
+let editTid = null;
+
+const seatedSet = () => new Set(state.tables.flatMap(t => t.seats.filter(Boolean)));
+
+function seatHtml(t, idx) {
+  const gid = t.seats[idx];
+  if (gid) {
+    const grp = GMAP[GROUP[gid]];
+    const parts = (NAME[gid] || "？").split(" ");
+    return `<button class="seat filled${selected.has(gid) ? " sel" : ""}" data-act="seat" data-tid="${t.id}" data-idx="${idx}" ${readOnly ? "disabled" : ""}>
+      <span class="c" style="border-color:${grp ? grp.color : "var(--line)"}">${parts.map(esc).join("<br>")}</span>
+    </button>`;
+  }
+  return `<button class="seat" data-act="seat" data-tid="${t.id}" data-idx="${idx}" ${readOnly ? "disabled" : ""} aria-label="空席">
+    <span class="c"><span class="plus">${!readOnly && selected.size ? "＋" : ""}</span></span>
+  </button>`;
+}
+
+function render() {
+  const seated = seatedSet().size;
+  $("hcount").textContent = `着席 ${seated} / ${GUESTS.length}名`;
+  $("ro-note").hidden = !readOnly;
+  $("add-table").hidden = readOnly;
+
+  const tEl = $("tables");
+  if (!state.tables.length) {
+    tEl.innerHTML = `<div class="tcard"><div class="empty">${readOnly
+      ? "まだ席順が作られていません。"
+      : "まだテーブルがありません。「＋ テーブルを追加」で卓を作り、下の名前をタップして選んでから空席の○をタップすると座ります。"}</div></div>`;
+  } else {
+    tEl.innerHTML = state.tables.map(t => {
+      const top = Math.ceil(t.cap / 2);
+      const topSeats = [...Array(top).keys()].map(i => seatHtml(t, i)).join("");
+      const botSeats = [...Array(t.cap - top).keys()].map(i => seatHtml(t, top + i)).join("");
+      const n = t.seats.filter(Boolean).length;
+      return `<div class="tcard">
+        <div class="seatrow">${topSeats}</div>
+        <button class="tbar" data-act="table" data-tid="${t.id}" ${readOnly ? "disabled" : ""}>
+          <span>${esc(t.name)}</span><span class="cap">${n}/${t.cap}</span>
+        </button>
+        <div class="seatrow">${botSeats}</div>
+      </div>`;
+    }).join("");
+  }
+
+  const pEl = $("pool");
+  const seats = seatedSet();
+  pEl.innerHTML = GROUPS.map(grp => {
+    const free = GUESTS.filter(([id,, g]) => g === grp.key && !seats.has(id));
+    if (!free.length) return "";
+    return `<div class="ghead"><span class="dot" style="background:${grp.color}"></span>${esc(grp.label)}（${free.length}）</div>
+      <div class="chips">${free.map(([id, n]) =>
+        `<button class="chip${selected.has(id) ? " sel" : ""}" data-act="toggle" data-gid="${id}" ${readOnly ? "disabled" : ""}>${esc(n)}</button>`
+      ).join("")}</div>`;
+  }).join("");
+  if (seated === GUESTS.length) pEl.innerHTML = `<p class="note">全員着席済みです。</p>`;
+
+  $("bar").hidden = readOnly || !selected.size;
+  $("bar-n").textContent = `${selected.size}名を選択中`;
+}
+
+// ---- self-publishing ----
+const RESET = ":root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}";
+function buildDoc() {
+  const json = JSON.stringify(state).replace(/</g, "\\u003c");
+  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + RESET + "</style></head><body>"
+    + "<title>二次会席順メモ</title>\n"
+    + '<meta name="claude:viewport-fit-sides" content="cover">\n'
+    + '<style id="css">' + document.getElementById("css").textContent + "</style>\n"
+    + document.getElementById("tpl").outerHTML + "\n"
+    + '<div id="app"></div>\n'
+    + '<script type="application/json" id="state">' + json + "<\/script>\n"
+    + '<script type="module" id="main">' + document.getElementById("main").textContent + "<\/script>"
+    + "</body></html>";
+}
+
+let saveTimer = null, saving = false, dirty = false;
+function scheduleSave() {
+  dirty = true;
+  $("save-status").textContent = "保存待ち…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(doSave, 1200);
+}
+async function doSave() {
+  if (saving || !dirty) return;
+  if (!art) { $("save-status").textContent = "保存できません"; return; }
+  saving = true; dirty = false;
+  $("save-status").textContent = "保存中…";
+  try {
+    await art.publish(buildDoc());
+    $("save-status").textContent = "保存済み " + new Date().toTimeString().slice(0, 5);
+  } catch (e) {
+    if (e && (e.code === "not_granted" || e.code === "not_writer")) {
+      readOnly = true; selected.clear(); render();
+      $("save-status").textContent = "";
+    } else if (e && e.code === "conflict") {
+      $("save-status").textContent = "他の端末の変更を反映します…";
+    } else {
+      $("save-status").textContent = "保存に失敗しました";
+      dirty = true;
+    }
+  } finally {
+    saving = false;
+    if (dirty) { clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 1200); }
+  }
+}
+
+// ---- actions ----
+function removeFromSeats(gid) {
+  for (const t of state.tables) {
+    const i = t.seats.indexOf(gid);
+    if (i >= 0) t.seats[i] = null;
+  }
+}
+function placeSelected(tid, idx) {
+  const t = state.tables.find(x => x.id === tid);
+  if (!t) return;
+  const ids = [...selected];
+  const occupant = t.seats[idx];
+  if (occupant && ids.length === 1 && !selected.has(occupant)) {
+    // swap: the one selected person takes this seat, occupant takes their old place (or the pool)
+    const gid = ids[0];
+    let old = null;
+    for (const tt of state.tables) {
+      const i = tt.seats.indexOf(gid);
+      if (i >= 0) { old = [tt, i]; break; }
+    }
+    removeFromSeats(gid);
+    t.seats[idx] = gid;
+    if (old) old[0].seats[old[1]] = occupant === gid ? null : occupant;
+    else removeFromSeats(occupant);
+    selected.clear();
+    scheduleSave(); render();
+    return;
+  }
+  // fill empty seats starting from the tapped one
+  const order = [...Array(t.cap).keys()];
+  const from = order.indexOf(idx);
+  const slots = order.slice(from).concat(order.slice(0, from));
+  for (const gid of ids) {
+    removeFromSeats(gid);
+    const target = slots.find(i => !t.seats[i]);
+    if (target === undefined) break;
+    t.seats[target] = gid;
+    selected.delete(gid);
+  }
+  selected.clear();
+  scheduleSave(); render();
+}
+
+document.addEventListener("click", ev => {
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn || readOnly) return;
+  const { act, gid, tid, idx } = btn.dataset;
+  if (act === "toggle") {
+    selected.has(gid) ? selected.delete(gid) : selected.add(gid);
+    render();
+  } else if (act === "seat") {
+    const t = state.tables.find(x => x.id === tid);
+    const occupant = t && t.seats[+idx];
+    if (occupant && (!selected.size || selected.has(occupant) || selected.size > 1)) {
+      selected.has(occupant) ? selected.delete(occupant) : selected.add(occupant);
+      render();
+    } else if (selected.size) {
+      placeSelected(tid, +idx);
+    }
+  } else if (act === "table") {
+    openOverlay(tid);
+  }
+});
+
+$("bar-unassign").addEventListener("click", () => {
+  for (const gid of selected) removeFromSeats(gid);
+  selected.clear();
+  scheduleSave(); render();
+});
+$("bar-clear").addEventListener("click", () => { selected.clear(); render(); });
+$("add-table").addEventListener("click", () => openOverlay(null));
+
+function openOverlay(tid) {
+  editTid = tid;
+  const t = tid ? state.tables.find(x => x.id === tid) : null;
+  $("ov-title").textContent = t ? "テーブルを編集" : "テーブルを追加";
+  $("ov-name").value = t ? t.name : "";
+  $("ov-cap").value = t ? t.cap : 6;
+  $("ov-del").hidden = !t;
+  $("overlay").hidden = false;
+  $("ov-name").focus();
+}
+function closeOverlay() { $("overlay").hidden = true; }
+$("ov-cancel").addEventListener("click", closeOverlay);
+$("overlay").addEventListener("click", ev => { if (ev.target === $("overlay")) closeOverlay(); });
+$("ov-save").addEventListener("click", () => {
+  const name = $("ov-name").value.trim() || "テーブル";
+  const cap = Math.max(1, Math.min(20, parseInt($("ov-cap").value, 10) || 6));
+  if (editTid) {
+    const t = state.tables.find(x => x.id === editTid);
+    if (t) {
+      t.name = name;
+      if (cap !== t.cap) {
+        const kept = t.seats.slice(0, cap);
+        while (kept.length < cap) kept.push(null);
+        t.seats = kept;
+        t.cap = cap;
+      }
+    }
+  } else {
+    state.tables.push({ id: "t" + Date.now().toString(36), name, cap, seats: Array(cap).fill(null) });
+  }
+  closeOverlay();
+  scheduleSave(); render();
+});
+$("ov-del").addEventListener("click", () => {
+  state.tables = state.tables.filter(x => x.id !== editTid);
+  closeOverlay();
+  scheduleSave(); render();
+});
+
+render();
+
+(async () => {
+  art = await claude.use("artifact");
+  const usr = await claude.use("user");
+  const canEdit = usr ? await usr.canEdit() : false;
+  // keep editing available when the platform says nothing; a refused publish flips to read-only
+  readOnly = !(canEdit ?? (art !== null));
+  if (!art) readOnly = true;
+  render();
+})();
+</script>
+
+</body></html>
