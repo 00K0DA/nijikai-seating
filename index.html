@@ -1,8 +1,10 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>二次会席順メモ</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<style id="css">
-/* Layout: table cards with seats above/below a center bar; guest pool as grouped chips */
+<style>
 :root {
   --bg: #f7f5f1;
   --surface: #ffffff;
@@ -11,38 +13,32 @@
   --line: #e3dfd6;
   --accent: #4a6f8a;
   --accent-fg: #ffffff;
-  --gold: #c9a86a;
   --rose: #b06a7e;
   --sel: #2f6db3;
   --tablebar: #e9e2d4;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root {
     --bg: #1c1b19; --surface: #262522; --fg: #eceae5; --muted: #98937f;
     --line: #3a3833; --accent: #7da3bd; --accent-fg: #15202b;
-    --gold: #d4b57c; --rose: #c98a9c; --sel: #8ab8ec; --tablebar: #35332d;
+    --rose: #c98a9c; --sel: #8ab8ec; --tablebar: #35332d;
     color-scheme: dark;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #1c1b19; --surface: #262522; --fg: #eceae5; --muted: #98937f;
-  --line: #3a3833; --accent: #7da3bd; --accent-fg: #15202b;
-  --gold: #d4b57c; --rose: #c98a9c; --sel: #8ab8ec; --tablebar: #35332d;
-  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
   font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
   font-size: 15px; line-height: 1.5;
+  padding-top: env(safe-area-inset-top, 0px);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 96px;
+  padding-bottom: 96px;
 }
-claude-header { display: flex; align-items: center; gap: 8px; height: 36px; font-size: 14px; }
-claude-header .ttl { font-weight: 700; letter-spacing: .04em; }
-claude-header .cnt { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-claude-header .sv { color: var(--muted); font-size: 11px; margin-left: auto; }
+.hdr { display: flex; align-items: center; gap: 8px; padding: 10px 0 4px; }
+.hdr .ttl { font-weight: 700; letter-spacing: .04em; }
+.hdr .cnt { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.hdr .sv { color: var(--muted); font-size: 11px; margin-left: auto; }
 h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0 8px; font-weight: 600; }
 .tcard {
   background: var(--surface); border: 1px solid var(--line);
@@ -115,45 +111,44 @@ h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0
   color: var(--rose); font: inherit; font-size: 13px; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
-button:disabled { cursor: default; }
+[hidden] { display: none !important; }
 </style>
+</head>
+<body>
+<div class="hdr">
+  <span class="ttl">二次会席順メモ</span>
+  <span class="cnt" id="hcount"></span>
+  <span class="sv" id="save-status"></span>
+</div>
+<p class="note">席順はこの端末（ブラウザ）に自動保存されます。</p>
+<h2>テーブル</h2>
+<div id="tables"></div>
+<button class="addbtn" id="add-table">＋ テーブルを追加</button>
+<h2>未割り当て</h2>
+<div id="pool"></div>
 
-<template id="tpl">
-  <claude-header>
-    <span class="ttl">二次会席順メモ</span>
-    <span class="cnt" id="hcount"></span>
-    <span class="sv" id="save-status"></span>
-  </claude-header>
-  <p class="note" id="ro-note" hidden>閲覧モードです。席順は作成者が更新します。</p>
-  <h2>テーブル</h2>
-  <div id="tables"></div>
-  <button class="addbtn" id="add-table">＋ テーブルを追加</button>
-  <h2>未割り当て</h2>
-  <div id="pool"></div>
-  <div id="bar" hidden>
-    <span class="bn" id="bar-n"></span>
-    <button id="bar-unassign">席から外す</button>
-    <button id="bar-clear">選択解除</button>
-  </div>
-  <div id="overlay" hidden>
-    <div class="box">
-      <div class="h" id="ov-title">テーブルを追加</div>
-      <label for="ov-name">テーブル名</label>
-      <input id="ov-name" placeholder="例: 入口側の卓">
-      <label for="ov-cap">席数</label>
-      <input id="ov-cap" type="number" min="1" max="20" value="6" inputmode="numeric">
-      <div class="row">
-        <button id="ov-cancel">キャンセル</button>
-        <button class="pri" id="ov-save">保存</button>
-      </div>
-      <button id="ov-del" hidden>このテーブルを削除（人は未割り当てに戻る）</button>
+<div id="bar" hidden>
+  <span class="bn" id="bar-n"></span>
+  <button id="bar-unassign">席から外す</button>
+  <button id="bar-clear">選択解除</button>
+</div>
+
+<div id="overlay" hidden>
+  <div class="box">
+    <div class="h" id="ov-title">テーブルを追加</div>
+    <label for="ov-name">テーブル名</label>
+    <input id="ov-name" placeholder="例: 入口側の卓">
+    <label for="ov-cap">席数</label>
+    <input id="ov-cap" type="number" min="1" max="20" value="6" inputmode="numeric">
+    <div class="row">
+      <button id="ov-cancel">キャンセル</button>
+      <button class="pri" id="ov-save">保存</button>
     </div>
+    <button id="ov-del" hidden>このテーブルを削除（人は未割り当てに戻る）</button>
   </div>
-</template>
-<div id="app"></div>
+</div>
 
-<script type="application/json" id="state">{"v":1,"tables":[]}</script>
-<script type="module" id="main">
+<script>
 const GROUPS = [
   { key: "couple",      label: "新郎新婦",             color: "#c9a86a" },
   { key: "mentor",      label: "恩師",                 color: "#7a5ea8" },
@@ -188,25 +183,32 @@ const GUESTS = [
 ];
 const NAME = Object.fromEntries(GUESTS.map(([id, n]) => [id, n]));
 const GROUP = Object.fromEntries(GUESTS.map(([id,, g]) => [id, g]));
+const KEY = "nijikai-seating-v1";
 
 const esc = s => String(s).replace(/[&<>"']/g,
   c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const $ = id => document.getElementById(id);
 
-// boot the UI from the inert template, state from the embedded JSON
 let state = { v: 1, tables: [] };
 try {
-  const parsed = JSON.parse(document.getElementById("state").textContent);
-  if (parsed && Array.isArray(parsed.tables)) state = parsed;
+  const raw = localStorage.getItem(KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.tables)) state = parsed;
+  }
 } catch (e) {}
-const app = document.getElementById("app");
-app.textContent = "";
-app.append(document.getElementById("tpl").content.cloneNode(true));
 
 let selected = new Set();
-let readOnly = true;
-let art = null;
 let editTid = null;
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    $("save-status").textContent = "保存済み " + new Date().toTimeString().slice(0, 5);
+  } catch (e) {
+    $("save-status").textContent = "保存できません（プライベートモード？）";
+  }
+}
 
 const seatedSet = () => new Set(state.tables.flatMap(t => t.seats.filter(Boolean)));
 
@@ -215,26 +217,22 @@ function seatHtml(t, idx) {
   if (gid) {
     const grp = GMAP[GROUP[gid]];
     const parts = (NAME[gid] || "？").split(" ");
-    return `<button class="seat filled${selected.has(gid) ? " sel" : ""}" data-act="seat" data-tid="${t.id}" data-idx="${idx}" ${readOnly ? "disabled" : ""}>
+    return `<button class="seat filled${selected.has(gid) ? " sel" : ""}" data-act="seat" data-tid="${t.id}" data-idx="${idx}">
       <span class="c" style="border-color:${grp ? grp.color : "var(--line)"}">${parts.map(esc).join("<br>")}</span>
     </button>`;
   }
-  return `<button class="seat" data-act="seat" data-tid="${t.id}" data-idx="${idx}" ${readOnly ? "disabled" : ""} aria-label="空席">
-    <span class="c"><span class="plus">${!readOnly && selected.size ? "＋" : ""}</span></span>
+  return `<button class="seat" data-act="seat" data-tid="${t.id}" data-idx="${idx}" aria-label="空席">
+    <span class="c"><span class="plus">${selected.size ? "＋" : ""}</span></span>
   </button>`;
 }
 
 function render() {
   const seated = seatedSet().size;
   $("hcount").textContent = `着席 ${seated} / ${GUESTS.length}名`;
-  $("ro-note").hidden = !readOnly;
-  $("add-table").hidden = readOnly;
 
   const tEl = $("tables");
   if (!state.tables.length) {
-    tEl.innerHTML = `<div class="tcard"><div class="empty">${readOnly
-      ? "まだ席順が作られていません。"
-      : "まだテーブルがありません。「＋ テーブルを追加」で卓を作り、下の名前をタップして選んでから空席の○をタップすると座ります。"}</div></div>`;
+    tEl.innerHTML = `<div class="tcard"><div class="empty">まだテーブルがありません。「＋ テーブルを追加」で卓を作り、下の名前をタップして選んでから空席の○をタップすると座ります。</div></div>`;
   } else {
     tEl.innerHTML = state.tables.map(t => {
       const top = Math.ceil(t.cap / 2);
@@ -243,7 +241,7 @@ function render() {
       const n = t.seats.filter(Boolean).length;
       return `<div class="tcard">
         <div class="seatrow">${topSeats}</div>
-        <button class="tbar" data-act="table" data-tid="${t.id}" ${readOnly ? "disabled" : ""}>
+        <button class="tbar" data-act="table" data-tid="${t.id}">
           <span>${esc(t.name)}</span><span class="cap">${n}/${t.cap}</span>
         </button>
         <div class="seatrow">${botSeats}</div>
@@ -253,67 +251,23 @@ function render() {
 
   const pEl = $("pool");
   const seats = seatedSet();
-  pEl.innerHTML = GROUPS.map(grp => {
-    const free = GUESTS.filter(([id,, g]) => g === grp.key && !seats.has(id));
-    if (!free.length) return "";
-    return `<div class="ghead"><span class="dot" style="background:${grp.color}"></span>${esc(grp.label)}（${free.length}）</div>
-      <div class="chips">${free.map(([id, n]) =>
-        `<button class="chip${selected.has(id) ? " sel" : ""}" data-act="toggle" data-gid="${id}" ${readOnly ? "disabled" : ""}>${esc(n)}</button>`
-      ).join("")}</div>`;
-  }).join("");
-  if (seated === GUESTS.length) pEl.innerHTML = `<p class="note">全員着席済みです。</p>`;
+  if (seated === GUESTS.length) {
+    pEl.innerHTML = `<p class="note">全員着席済みです。</p>`;
+  } else {
+    pEl.innerHTML = GROUPS.map(grp => {
+      const free = GUESTS.filter(([id,, g]) => g === grp.key && !seats.has(id));
+      if (!free.length) return "";
+      return `<div class="ghead"><span class="dot" style="background:${grp.color}"></span>${esc(grp.label)}（${free.length}）</div>
+        <div class="chips">${free.map(([id, n]) =>
+          `<button class="chip${selected.has(id) ? " sel" : ""}" data-act="toggle" data-gid="${id}">${esc(n)}</button>`
+        ).join("")}</div>`;
+    }).join("");
+  }
 
-  $("bar").hidden = readOnly || !selected.size;
+  $("bar").hidden = !selected.size;
   $("bar-n").textContent = `${selected.size}名を選択中`;
 }
 
-// ---- self-publishing ----
-const RESET = ":root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}";
-function buildDoc() {
-  const json = JSON.stringify(state).replace(/</g, "\\u003c");
-  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' + RESET + "</style></head><body>"
-    + "<title>二次会席順メモ</title>\n"
-    + '<meta name="claude:viewport-fit-sides" content="cover">\n'
-    + '<style id="css">' + document.getElementById("css").textContent + "</style>\n"
-    + document.getElementById("tpl").outerHTML + "\n"
-    + '<div id="app"></div>\n'
-    + '<script type="application/json" id="state">' + json + "<\/script>\n"
-    + '<script type="module" id="main">' + document.getElementById("main").textContent + "<\/script>"
-    + "</body></html>";
-}
-
-let saveTimer = null, saving = false, dirty = false;
-function scheduleSave() {
-  dirty = true;
-  $("save-status").textContent = "保存待ち…";
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(doSave, 1200);
-}
-async function doSave() {
-  if (saving || !dirty) return;
-  if (!art) { $("save-status").textContent = "保存できません"; return; }
-  saving = true; dirty = false;
-  $("save-status").textContent = "保存中…";
-  try {
-    await art.publish(buildDoc());
-    $("save-status").textContent = "保存済み " + new Date().toTimeString().slice(0, 5);
-  } catch (e) {
-    if (e && (e.code === "not_granted" || e.code === "not_writer")) {
-      readOnly = true; selected.clear(); render();
-      $("save-status").textContent = "";
-    } else if (e && e.code === "conflict") {
-      $("save-status").textContent = "他の端末の変更を反映します…";
-    } else {
-      $("save-status").textContent = "保存に失敗しました";
-      dirty = true;
-    }
-  } finally {
-    saving = false;
-    if (dirty) { clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 1200); }
-  }
-}
-
-// ---- actions ----
 function removeFromSeats(gid) {
   for (const t of state.tables) {
     const i = t.seats.indexOf(gid);
@@ -326,7 +280,6 @@ function placeSelected(tid, idx) {
   const ids = [...selected];
   const occupant = t.seats[idx];
   if (occupant && ids.length === 1 && !selected.has(occupant)) {
-    // swap: the one selected person takes this seat, occupant takes their old place (or the pool)
     const gid = ids[0];
     let old = null;
     for (const tt of state.tables) {
@@ -335,13 +288,12 @@ function placeSelected(tid, idx) {
     }
     removeFromSeats(gid);
     t.seats[idx] = gid;
-    if (old) old[0].seats[old[1]] = occupant === gid ? null : occupant;
+    if (old) old[0].seats[old[1]] = occupant;
     else removeFromSeats(occupant);
     selected.clear();
-    scheduleSave(); render();
+    save(); render();
     return;
   }
-  // fill empty seats starting from the tapped one
   const order = [...Array(t.cap).keys()];
   const from = order.indexOf(idx);
   const slots = order.slice(from).concat(order.slice(0, from));
@@ -353,12 +305,12 @@ function placeSelected(tid, idx) {
     selected.delete(gid);
   }
   selected.clear();
-  scheduleSave(); render();
+  save(); render();
 }
 
 document.addEventListener("click", ev => {
   const btn = ev.target.closest("button[data-act]");
-  if (!btn || readOnly) return;
+  if (!btn) return;
   const { act, gid, tid, idx } = btn.dataset;
   if (act === "toggle") {
     selected.has(gid) ? selected.delete(gid) : selected.add(gid);
@@ -380,7 +332,7 @@ document.addEventListener("click", ev => {
 $("bar-unassign").addEventListener("click", () => {
   for (const gid of selected) removeFromSeats(gid);
   selected.clear();
-  scheduleSave(); render();
+  save(); render();
 });
 $("bar-clear").addEventListener("click", () => { selected.clear(); render(); });
 $("add-table").addEventListener("click", () => openOverlay(null));
@@ -416,25 +368,15 @@ $("ov-save").addEventListener("click", () => {
     state.tables.push({ id: "t" + Date.now().toString(36), name, cap, seats: Array(cap).fill(null) });
   }
   closeOverlay();
-  scheduleSave(); render();
+  save(); render();
 });
 $("ov-del").addEventListener("click", () => {
   state.tables = state.tables.filter(x => x.id !== editTid);
   closeOverlay();
-  scheduleSave(); render();
+  save(); render();
 });
 
 render();
-
-(async () => {
-  art = await claude.use("artifact");
-  const usr = await claude.use("user");
-  const canEdit = usr ? await usr.canEdit() : false;
-  // keep editing available when the platform says nothing; a refused publish flips to read-only
-  readOnly = !(canEdit ?? (art !== null));
-  if (!art) readOnly = true;
-  render();
-})();
 </script>
-
-</body></html>
+</body>
+</html>
