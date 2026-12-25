@@ -48,8 +48,7 @@ h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0
 .tbar {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--tablebar); border-radius: 8px; margin: 8px 24px;
-  padding: 7px 10px; border: none; width: calc(100% - 48px);
-  font: inherit; font-weight: 700; color: var(--fg);
+  padding: 7px 10px; font-weight: 700; color: var(--fg);
 }
 .tbar .cap { font-weight: 400; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .seat { width: 56px; background: none; border: none; padding: 0; font: inherit; color: var(--fg);
@@ -62,6 +61,7 @@ h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0
   overflow: hidden; padding: 2px;
 }
 .seat.filled .c { border-style: solid; background: var(--surface); font-weight: 600; }
+.seat.vacant .c { border-style: solid; border-color: var(--muted); color: var(--muted); }
 .seat.sel .c { outline: 3px solid var(--sel); outline-offset: 1px; }
 .seat .plus { color: var(--muted); font-size: 16px; font-weight: 400; }
 .ghead { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
@@ -73,12 +73,9 @@ h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0
   background: var(--surface); color: var(--fg); font: inherit; font-size: 14px;
 }
 .chip.sel { border-color: var(--sel); color: var(--sel); font-weight: 700; box-shadow: inset 0 0 0 1px var(--sel); }
-.addbtn {
-  width: 100%; padding: 11px; border: 1px dashed var(--line); border-radius: 10px;
-  background: none; color: var(--accent); font: inherit; font-weight: 700;
-}
+.chip.vchip { border-style: dashed; color: var(--muted); }
+.chip.vchip.sel { color: var(--sel); border-style: solid; }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0; }
-.empty { color: var(--muted); font-size: 13px; padding: 10px 12px; text-align: center; }
 #bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   background: var(--surface); border-top: 1px solid var(--line);
@@ -90,25 +87,6 @@ h2 { font-size: 13px; color: var(--muted); letter-spacing: .08em; margin: 20px 0
 #bar .bn { color: var(--muted); font-size: 13px; flex: 1; font-variant-numeric: tabular-nums; }
 #bar button { padding: 8px 14px; border-radius: 8px; font: inherit; font-size: 13px;
   border: 1px solid var(--line); background: none; color: var(--fg); }
-#overlay {
-  position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.4);
-  display: flex; align-items: center; justify-content: center;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-#overlay .box { background: var(--surface); border-radius: 12px; padding: 16px; width: 100%; max-width: 340px; }
-#overlay .h { font-weight: 700; margin-bottom: 10px; }
-#overlay label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
-#overlay input {
-  width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line);
-  border-radius: 8px; background: var(--bg); color: var(--fg);
-}
-#overlay .row { display: flex; gap: 8px; margin-top: 14px; }
-#overlay .row button { flex: 1; padding: 10px; border-radius: 8px; font: inherit; font-weight: 700;
-  border: 1px solid var(--line); background: none; color: var(--fg); }
-#overlay .row .pri { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-#ov-del { width: 100%; margin-top: 10px; padding: 9px; border: none; background: none;
-  color: var(--rose); font: inherit; font-size: 13px; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
 [hidden] { display: none !important; }
@@ -120,10 +98,9 @@ button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
   <span class="cnt" id="hcount"></span>
   <span class="sv" id="save-status"></span>
 </div>
-<p class="note">席順はこの端末（ブラウザ）に自動保存されます。</p>
+<p class="note">A〜F卓・各8席。席順はこの端末（ブラウザ）に自動保存されます。</p>
 <h2>テーブル</h2>
 <div id="tables"></div>
-<button class="addbtn" id="add-table">＋ テーブルを追加</button>
 <h2>未割り当て</h2>
 <div id="pool"></div>
 
@@ -133,33 +110,18 @@ button:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
   <button id="bar-clear">選択解除</button>
 </div>
 
-<div id="overlay" hidden>
-  <div class="box">
-    <div class="h" id="ov-title">テーブルを追加</div>
-    <label for="ov-name">テーブル名</label>
-    <input id="ov-name" placeholder="例: 入口側の卓">
-    <label for="ov-cap">席数</label>
-    <input id="ov-cap" type="number" min="1" max="20" value="6" inputmode="numeric">
-    <div class="row">
-      <button id="ov-cancel">キャンセル</button>
-      <button class="pri" id="ov-save">保存</button>
-    </div>
-    <button id="ov-del" hidden>このテーブルを削除（人は未割り当てに戻る）</button>
-  </div>
-</div>
-
 <script>
 const GROUPS = [
-  { key: "couple",      label: "新郎新婦",             color: "#c9a86a" },
-  { key: "mentor",      label: "恩師",                 color: "#7a5ea8" },
-  { key: "work",        label: "新郎職場",             color: "#4a6f8a" },
-  { key: "atago",       label: "愛宕中学",             color: "#3f8a7a" },
-  { key: "kosen",       label: "高専",                 color: "#6a8a3f" },
-  { key: "senpai",      label: "吹奏楽部・先輩",       color: "#8a6f4a" },
-  { key: "doki",        label: "吹奏楽部・同期",       color: "#b08a3f" },
-  { key: "kohai",       label: "吹奏楽部・後輩",       color: "#8a4a5e" },
-  { key: "brideband",   label: "吹部つながり・新婦側", color: "#b06a7e" },
-  { key: "bridefriend", label: "新婦友人",             color: "#c96a6a" },
+  { key: "couple",      label: "新郎新婦",             color: "#d4a017" },
+  { key: "mentor",      label: "恩師",                 color: "#8e44ad" },
+  { key: "work",        label: "新郎職場",             color: "#2470b3" },
+  { key: "atago",       label: "愛宕中学",             color: "#00bcd4" },
+  { key: "kosen",       label: "高専",                 color: "#4caf50" },
+  { key: "senpai",      label: "吹奏楽部・先輩",       color: "#795548" },
+  { key: "doki",        label: "吹奏楽部・同期",       color: "#ff9800" },
+  { key: "kohai",       label: "吹奏楽部・後輩",       color: "#e91e63" },
+  { key: "brideband",   label: "吹部つながり・新婦側", color: "#e53935" },
+  { key: "bridefriend", label: "新婦友人",             color: "#607d8b" },
 ];
 const GMAP = Object.fromEntries(GROUPS.map(g => [g.key, g]));
 const GUESTS = [
@@ -183,23 +145,32 @@ const GUESTS = [
 ];
 const NAME = Object.fromEntries(GUESTS.map(([id, n]) => [id, n]));
 const GROUP = Object.fromEntries(GUESTS.map(([id,, g]) => [id, g]));
-const KEY = "nijikai-seating-v1";
+const KEY = "nijikai-seating-v2";
+const VACANT = "V";
+const CAP = 8;
 
 const esc = s => String(s).replace(/[&<>"']/g,
   c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 const $ = id => document.getElementById(id);
 
-let state = { v: 1, tables: [] };
+function defaultState() {
+  return {
+    v: 2,
+    tables: ["A", "B", "C", "D", "E", "F"].map(k =>
+      ({ id: k, name: k + "卓", cap: CAP, seats: Array(CAP).fill(null) })),
+  };
+}
+let state = defaultState();
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) {
     const parsed = JSON.parse(raw);
-    if (parsed && Array.isArray(parsed.tables)) state = parsed;
+    if (parsed && parsed.v === 2 && Array.isArray(parsed.tables)) state = parsed;
   }
 } catch (e) {}
 
 let selected = new Set();
-let editTid = null;
+let vacantMode = false;
 
 function save() {
   try {
@@ -210,19 +181,25 @@ function save() {
   }
 }
 
-const seatedSet = () => new Set(state.tables.flatMap(t => t.seats.filter(Boolean)));
+const seatedSet = () => new Set(state.tables.flatMap(t => t.seats.filter(x => x && x !== VACANT)));
 
 function seatHtml(t, idx) {
   const gid = t.seats[idx];
+  if (gid === VACANT) {
+    return `<button class="seat vacant" data-act="seat" data-tid="${t.id}" data-idx="${idx}" aria-label="空席枠">
+      <span class="c">空席</span>
+    </button>`;
+  }
   if (gid) {
     const grp = GMAP[GROUP[gid]];
     const parts = (NAME[gid] || "？").split(" ");
+    const col = grp ? grp.color : "var(--line)";
     return `<button class="seat filled${selected.has(gid) ? " sel" : ""}" data-act="seat" data-tid="${t.id}" data-idx="${idx}">
-      <span class="c" style="border-color:${grp ? grp.color : "var(--line)"}">${parts.map(esc).join("<br>")}</span>
+      <span class="c" style="border-color:${col};background:color-mix(in srgb, ${col} 18%, var(--surface))">${parts.map(esc).join("<br>")}</span>
     </button>`;
   }
   return `<button class="seat" data-act="seat" data-tid="${t.id}" data-idx="${idx}" aria-label="空席">
-    <span class="c"><span class="plus">${selected.size ? "＋" : ""}</span></span>
+    <span class="c"><span class="plus">${selected.size || vacantMode ? "＋" : ""}</span></span>
   </button>`;
 }
 
@@ -230,39 +207,38 @@ function render() {
   const seated = seatedSet().size;
   $("hcount").textContent = `着席 ${seated} / ${GUESTS.length}名`;
 
-  const tEl = $("tables");
-  if (!state.tables.length) {
-    tEl.innerHTML = `<div class="tcard"><div class="empty">まだテーブルがありません。「＋ テーブルを追加」で卓を作り、下の名前をタップして選んでから空席の○をタップすると座ります。</div></div>`;
-  } else {
-    tEl.innerHTML = state.tables.map(t => {
-      const top = Math.ceil(t.cap / 2);
-      const topSeats = [...Array(top).keys()].map(i => seatHtml(t, i)).join("");
-      const botSeats = [...Array(t.cap - top).keys()].map(i => seatHtml(t, top + i)).join("");
-      const n = t.seats.filter(Boolean).length;
-      return `<div class="tcard">
-        <div class="seatrow">${topSeats}</div>
-        <button class="tbar" data-act="table" data-tid="${t.id}">
-          <span>${esc(t.name)}</span><span class="cap">${n}/${t.cap}</span>
-        </button>
-        <div class="seatrow">${botSeats}</div>
-      </div>`;
-    }).join("");
-  }
+  $("tables").innerHTML = state.tables.map(t => {
+    const top = Math.ceil(t.cap / 2);
+    const topSeats = [...Array(top).keys()].map(i => seatHtml(t, i)).join("");
+    const botSeats = [...Array(t.cap - top).keys()].map(i => seatHtml(t, top + i)).join("");
+    const n = t.seats.filter(x => x && x !== VACANT).length;
+    const v = t.seats.filter(x => x === VACANT).length;
+    return `<div class="tcard">
+      <div class="seatrow">${topSeats}</div>
+      <div class="tbar">
+        <span>${esc(t.name)}</span><span class="cap">${n}/${t.cap}${v ? `（空席枠${v}）` : ""}</span>
+      </div>
+      <div class="seatrow">${botSeats}</div>
+    </div>`;
+  }).join("");
 
   const pEl = $("pool");
   const seats = seatedSet();
+  let html = `<div class="ghead">空席枠（タップしてから席○をタップすると、その枠を「空席」で埋めて予約できます）</div>
+    <div class="chips"><button class="chip vchip${vacantMode ? " sel" : ""}" data-act="vacant">空席をねじ込む</button></div>`;
   if (seated === GUESTS.length) {
-    pEl.innerHTML = `<p class="note">全員着席済みです。</p>`;
+    html += `<p class="note">全員着席済みです。</p>`;
   } else {
-    pEl.innerHTML = GROUPS.map(grp => {
+    html += GROUPS.map(grp => {
       const free = GUESTS.filter(([id,, g]) => g === grp.key && !seats.has(id));
       if (!free.length) return "";
       return `<div class="ghead"><span class="dot" style="background:${grp.color}"></span>${esc(grp.label)}（${free.length}）</div>
         <div class="chips">${free.map(([id, n]) =>
-          `<button class="chip${selected.has(id) ? " sel" : ""}" data-act="toggle" data-gid="${id}">${esc(n)}</button>`
+          `<button class="chip${selected.has(id) ? " sel" : ""}" data-act="toggle" data-gid="${id}"><span class="dot" style="background:${grp.color}"></span>${esc(n)}</button>`
         ).join("")}</div>`;
     }).join("");
   }
+  pEl.innerHTML = html;
 
   $("bar").hidden = !selected.size;
   $("bar-n").textContent = `${selected.size}名を選択中`;
@@ -279,7 +255,7 @@ function placeSelected(tid, idx) {
   if (!t) return;
   const ids = [...selected];
   const occupant = t.seats[idx];
-  if (occupant && ids.length === 1 && !selected.has(occupant)) {
+  if (occupant && occupant !== VACANT && ids.length === 1 && !selected.has(occupant)) {
     const gid = ids[0];
     let old = null;
     for (const tt of state.tables) {
@@ -313,19 +289,38 @@ document.addEventListener("click", ev => {
   if (!btn) return;
   const { act, gid, tid, idx } = btn.dataset;
   if (act === "toggle") {
+    vacantMode = false;
     selected.has(gid) ? selected.delete(gid) : selected.add(gid);
+    render();
+  } else if (act === "vacant") {
+    vacantMode = !vacantMode;
+    if (vacantMode) selected.clear();
     render();
   } else if (act === "seat") {
     const t = state.tables.find(x => x.id === tid);
-    const occupant = t && t.seats[+idx];
-    if (occupant && (!selected.size || selected.has(occupant) || selected.size > 1)) {
-      selected.has(occupant) ? selected.delete(occupant) : selected.add(occupant);
-      render();
-    } else if (selected.size) {
-      placeSelected(tid, +idx);
+    if (!t) return;
+    const i = +idx;
+    const occupant = t.seats[i];
+    if (occupant === VACANT) {
+      t.seats[i] = null;
+      if (selected.size) { placeSelected(tid, i); return; }
+      save(); render();
+    } else if (occupant) {
+      vacantMode = false;
+      if (!selected.size || selected.has(occupant) || selected.size > 1) {
+        selected.has(occupant) ? selected.delete(occupant) : selected.add(occupant);
+        render();
+      } else {
+        placeSelected(tid, i);
+      }
+    } else {
+      if (vacantMode) {
+        t.seats[i] = VACANT;
+        save(); render();
+      } else if (selected.size) {
+        placeSelected(tid, i);
+      }
     }
-  } else if (act === "table") {
-    openOverlay(tid);
   }
 });
 
@@ -335,46 +330,6 @@ $("bar-unassign").addEventListener("click", () => {
   save(); render();
 });
 $("bar-clear").addEventListener("click", () => { selected.clear(); render(); });
-$("add-table").addEventListener("click", () => openOverlay(null));
-
-function openOverlay(tid) {
-  editTid = tid;
-  const t = tid ? state.tables.find(x => x.id === tid) : null;
-  $("ov-title").textContent = t ? "テーブルを編集" : "テーブルを追加";
-  $("ov-name").value = t ? t.name : "";
-  $("ov-cap").value = t ? t.cap : 6;
-  $("ov-del").hidden = !t;
-  $("overlay").hidden = false;
-  $("ov-name").focus();
-}
-function closeOverlay() { $("overlay").hidden = true; }
-$("ov-cancel").addEventListener("click", closeOverlay);
-$("overlay").addEventListener("click", ev => { if (ev.target === $("overlay")) closeOverlay(); });
-$("ov-save").addEventListener("click", () => {
-  const name = $("ov-name").value.trim() || "テーブル";
-  const cap = Math.max(1, Math.min(20, parseInt($("ov-cap").value, 10) || 6));
-  if (editTid) {
-    const t = state.tables.find(x => x.id === editTid);
-    if (t) {
-      t.name = name;
-      if (cap !== t.cap) {
-        const kept = t.seats.slice(0, cap);
-        while (kept.length < cap) kept.push(null);
-        t.seats = kept;
-        t.cap = cap;
-      }
-    }
-  } else {
-    state.tables.push({ id: "t" + Date.now().toString(36), name, cap, seats: Array(cap).fill(null) });
-  }
-  closeOverlay();
-  save(); render();
-});
-$("ov-del").addEventListener("click", () => {
-  state.tables = state.tables.filter(x => x.id !== editTid);
-  closeOverlay();
-  save(); render();
-});
 
 render();
 </script>
